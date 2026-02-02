@@ -1,5 +1,5 @@
 /**
- * PlaylistSidebar component
+ * PlaylistSidebar component - Refactored with Zustand
  * Collapsible sidebar displaying playlist with scrollable list
  */
 
@@ -9,28 +9,21 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { PlaylistItem } from './PlaylistItem';
-import type { MediaFileInfo } from '@/lib/media-utils';
+import { usePlaylistStore } from '@/stores/playlist-store';
+import { usePlayerStore } from '@/stores/player-store';
 
-interface PlaylistSidebarProps {
-  files: MediaFileInfo[];
-  currentMediaId: string | null;
-  isPlaying: boolean;
-  onSelectItem: (id: string) => void;
-  onRemoveItem: (id: string) => void;
-  onClearPlaylist: () => void;
-}
-
-export function PlaylistSidebar({
-  files,
-  currentMediaId,
-  isPlaying,
-  onSelectItem,
-  onRemoveItem,
-  onClearPlaylist,
-}: PlaylistSidebarProps) {
+export function PlaylistSidebar() {
   const [isOpen, setIsOpen] = useState(true);
+  
+  // Zustand stores
+  const playlist = usePlaylistStore(state => state.playlist);
+  const currentMediaId = usePlaylistStore(state => state.currentMediaId);
+  const playById = usePlaylistStore(state => state.playById);
+  const removeFile = usePlaylistStore(state => state.removeFile);
+  const clearPlaylist = usePlaylistStore(state => state.clearPlaylist);
+  const isPlaying = usePlayerStore(state => state.isPlaying);
 
-  if (files.length === 0) return null;
+  if (playlist.length === 0) return null;
 
   return (
     <>
@@ -51,7 +44,7 @@ export function PlaylistSidebar({
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="left">
-                <p>Show playlist ({files.length} items)</p>
+                <p>Show playlist ({playlist.length} items)</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -74,7 +67,7 @@ export function PlaylistSidebar({
               <ListMusic className="h-5 w-5 text-primary" />
               <h2 className="text-lg font-semibold">Playlist</h2>
               <span className="text-sm text-muted-foreground">
-                ({files.length})
+                ({playlist.length})
               </span>
             </div>
             <div className="flex items-center gap-1">
@@ -85,7 +78,7 @@ export function PlaylistSidebar({
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={onClearPlaylist}
+                      onClick={clearPlaylist}
                       className="h-8 w-8 hover:text-destructive"
                       aria-label="Clear playlist"
                     >
@@ -122,22 +115,22 @@ export function PlaylistSidebar({
 
           {/* Playlist Items */}
           <div className="flex-1 overflow-y-auto p-4 space-y-2">
-            {files.map((file, index) => (
+            {playlist.map((file, index) => (
               <PlaylistItem
                 key={file.id}
                 media={file}
                 index={index}
                 isActive={file.id === currentMediaId}
                 isPlaying={isPlaying && file.id === currentMediaId}
-                onClick={() => onSelectItem(file.id)}
-                onRemove={() => onRemoveItem(file.id)}
+                onClick={() => playById(file.id)}
+                onRemove={() => removeFile(file.id)}
               />
             ))}
           </div>
 
           {/* Footer Info */}
           <div className="p-4 border-t text-center text-xs text-muted-foreground">
-            {files.length} {files.length === 1 ? 'item' : 'items'} in playlist
+            {playlist.length} {playlist.length === 1 ? 'item' : 'items'} in playlist
           </div>
         </Card>
       </div>
